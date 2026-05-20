@@ -1,0 +1,1560 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generador Aleatorio de Graficas</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <style>
+    :root {
+      --bg-a: #f3f8ff;
+      --bg-b: #ecfff7;
+      --card: #ffffff;
+      --text: #102031;
+      --muted: #4b6074;
+      --primary: #0f766e;
+      --secondary: #1976d2;
+      --grid-minor: #d9e3ef;
+      --grid-major: #b6c8db;
+      --axis: #1d2f41;
+      --curve: #d84315;
+      --curve-2: #00897b;
+      --shadow: 0 14px 28px rgba(16, 46, 81, 0.14);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 14% 10%, var(--bg-b) 0, transparent 40%),
+        radial-gradient(circle at 90% 90%, #fff1cc 0, transparent 35%),
+        linear-gradient(130deg, var(--bg-a), #f9fcff);
+    }
+
+    .app {
+      width: 100vw;
+      max-width: none;
+      margin: 0;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 12px;
+      min-height: 100vh;
+      animation: fadeIn 450ms ease;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid #d7e3ef;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .panel {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      height: calc(100vh - 20px);
+      overflow: auto;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.05rem, 1.8vw, 1.4rem);
+      line-height: 1.2;
+    }
+
+    .sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    label {
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    select,
+    button {
+      width: 100%;
+      border-radius: 11px;
+      border: 1px solid #c8d8e7;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+    }
+
+    select { background: #fff; color: var(--text); }
+
+    button {
+      border: none;
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+      background: linear-gradient(120deg, var(--primary), var(--secondary));
+      transition: transform 160ms ease, box-shadow 160ms ease;
+      box-shadow: 0 7px 16px rgba(15, 80, 145, 0.24);
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+
+    .btn-muted {
+      background: linear-gradient(120deg, #6b7d8c, #7f93a3);
+    }
+
+    .status {
+      border: 1px solid #d7e3ef;
+      border-radius: 10px;
+      background: #f8fbff;
+      padding: 10px;
+      font-size: 0.9rem;
+      min-height: 64px;
+    }
+
+    .status.warn {
+      border-color: #ef9a9a;
+      background: #fff5f5;
+      color: #b71c1c;
+    }
+
+    .viewer {
+      display: flex;
+      flex-direction: column;
+      padding: 10px;
+      gap: 8px;
+      height: calc(100vh - 20px);
+    }
+
+    .equation {
+      margin: 0;
+      font-size: 0.94rem;
+      border: 1px solid #cfdeeb;
+      background: #f8fbff;
+      border-radius: 10px;
+      padding: 8px 10px;
+      min-height: 40px;
+      overflow-x: auto;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 560px;
+      border: 1px solid #cfdceb;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .ggb-host {
+      width: 100%;
+      height: 100%;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .legend {
+      color: var(--muted);
+      font-size: 0.88rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .credit {
+      margin-top: 4px;
+      font-size: 0.82rem;
+      color: #2a4b6b;
+      border-top: 1px dashed #c7d8e7;
+      padding-top: 8px;
+    }
+
+    @media (max-width: 980px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .canvas-wrap {
+        min-height: 420px;
+      }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="card panel">
+      <h1>Generador Aleatorio de Graficas</h1>
+      <p class="sub">Recurso simplificado: elige dificultad y genera una grafica al instante.</p>
+
+      <div>
+        <label for="difficulty">Dificultad</label>
+        <select id="difficulty">
+          <option value="baja">Baja</option>
+          <option value="media">Media</option>
+          <option value="alta">Alta</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="piecewiseMode">Funciones a trozos</label>
+        <select id="piecewiseMode">
+          <option value="permitir">Permitir</option>
+          <option value="solo">Solo a trozos</option>
+          <option value="no">No incluir</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="branchCount">Numero de ramas</label>
+        <select id="branchCount">
+          <option value="auto">Automatico</option>
+          <option value="2">2 ramas</option>
+          <option value="3">3 ramas</option>
+          <option value="4">4 ramas</option>
+          <option value="5">5 ramas</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="continuityMode">Continuidad</label>
+        <select id="continuityMode">
+          <option value="cualquiera">Cualquiera</option>
+          <option value="continua">Continua</option>
+          <option value="discontinua">Con discontinuidad</option>
+        </select>
+      </div>
+
+      <button id="generateBtn">Generar grafica aleatoria</button>
+      <button id="anotherBtn" class="btn-muted">Generar otra</button>
+      <button id="downloadBtn" class="btn-muted">Descargar PNG</button>
+      <button id="toggleFunctionBtn" class="btn-muted">Ocultar funcion</button>
+
+      <div id="status" class="status">Selecciona dificultad y pulsa generar.</div>
+      <div class="credit">Recurso creado por Sergio Jodral, profesor de matematicas, usando tecnologia IA.</div>
+    </section>
+
+    <main class="card viewer">
+      <p id="equation" class="equation">Ecuacion: -</p>
+      <div id="canvasWrap" class="canvas-wrap">
+        <canvas id="graph"></canvas>
+      </div>
+      <div id="ggbWrap" class="canvas-wrap hidden">
+        <div id="ggb-container" class="ggb-host"></div>
+      </div>
+      <div class="legend">
+        <span id="engineHint">Vista interactiva de GeoGebra embebido.</span>
+        <span id="typeLabel">Tipo: -</span>
+      </div>
+    </main>
+  </div>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script>
+    const difficultyEl = document.getElementById("difficulty");
+    const piecewiseModeEl = document.getElementById("piecewiseMode");
+    const branchCountEl = document.getElementById("branchCount");
+    const continuityModeEl = document.getElementById("continuityMode");
+    const statusEl = document.getElementById("status");
+    const eqEl = document.getElementById("equation");
+    const toggleFunctionBtnEl = document.getElementById("toggleFunctionBtn");
+    const typeEl = document.getElementById("typeLabel");
+    const engineHintEl = document.getElementById("engineHint");
+    const canvasWrapEl = document.getElementById("canvasWrap");
+    const ggbWrapEl = document.getElementById("ggbWrap");
+    const canvas = document.getElementById("graph");
+    const ctx = canvas.getContext("2d");
+
+    const state = {
+      template: null,
+      params: null,
+      engine: "geogebra",
+      ggbApi: null,
+      ggbApplet: null,
+      ggbInjected: false,
+      ggbLoadPromise: null,
+      ggbReadyPromise: null,
+      ggbReadyResolver: null,
+      showFunctionText: true,
+      renderQueued: false,
+      canvasMetrics: { rect: null, width: 0, height: 0 },
+      view: { xMin: -10, xMax: 10, yMin: -8, yMax: 8 }
+    };
+
+    window.ggbOnInit = function(name, api) {
+      state.ggbApi = api || window[name] || window.ggbApplet || null;
+      if (state.ggbReadyResolver) {
+        state.ggbReadyResolver(true);
+        state.ggbReadyResolver = null;
+        state.ggbReadyPromise = null;
+      }
+      if (state.params) {
+        renderGeoGebra();
+      }
+    };
+
+    function tryGetGeoGebraApi() {
+      if (state.ggbApi) return state.ggbApi;
+      if (window.ggbApplet && typeof window.ggbApplet.evalCommand === "function") {
+        state.ggbApi = window.ggbApplet;
+        return state.ggbApi;
+      }
+      if (state.ggbApplet && typeof state.ggbApplet.getAppletObject === "function") {
+        const obj = state.ggbApplet.getAppletObject();
+        if (obj && typeof obj.evalCommand === "function") {
+          state.ggbApi = obj;
+          return state.ggbApi;
+        }
+      }
+      return null;
+    }
+
+    const BANK = {
+      baja: [
+        {
+          id: "lineal",
+          tipo: "Recta",
+          make: () => {
+            const m = pick([-3, -2, -1, 1, 2, 3]);
+            const b = pick([-4, -2, 0, 2, 4]);
+            return {
+              eq: `f(x) = ${fmt(m)}x ${signed(b)}`,
+              geoExpr: `f(x)=${m}*x+(${b})`,
+              eval: (x) => m * x + b
+            };
+          }
+        },
+        {
+          id: "constante",
+          tipo: "Constante",
+          make: () => {
+            const c = pick([-4, -3, -2, -1, 1, 2, 3, 4]);
+            return {
+              eq: `f(x) = ${fmt(c)}`,
+              geoExpr: `f(x)=${c}`,
+              eval: () => c
+            };
+          }
+        },
+        {
+          id: "parabola_simple",
+          tipo: "Parabola sencilla",
+          make: () => {
+            const a = pick([1, 2]);
+            const c = pick([-4, -3, -2, -1]);
+            return {
+              eq: `f(x) = ${fmt(a)}x^2 ${signed(c)}`,
+              geoExpr: `f(x)=${a}*x^2+(${c})`,
+              eval: (x) => a * x * x + c
+            };
+          }
+        }
+      ],
+      media: [
+        {
+          id: "parabola_traslada",
+          tipo: "Parabola trasladada",
+          make: () => {
+            const a = pick([-2, -1, 1, 2]);
+            const h = pick([-3, -2, -1, 1, 2, 3]);
+            const k = pick([-2, 0, 2, 4]);
+            return {
+              eq: `f(x) = ${fmt(a)}(x ${signed(-h)})^2 ${signed(k)}`,
+              geoExpr: `f(x)=${a}*(x-(${h}))^2+(${k})`,
+              eval: (x) => a * (x - h) * (x - h) + k
+            };
+          }
+        },
+        {
+          id: "exponencial",
+          tipo: "Exponencial",
+          make: () => {
+            const a = pick([2, 3]);
+            const h = pick([-1, 0, 1, 2]);
+            const k = 0;
+            return {
+              eq: `f(x) = ${fmt(a)}^(x ${signed(-h)})`,
+              geoExpr: `f(x)=(${a})^(x-(${h}))`,
+              asymptotes: { vertical: [], horizontal: [k] },
+              eval: (x) => Math.pow(a, x - h)
+            };
+          }
+        },
+        {
+          id: "hiperbola",
+          tipo: "Racional simple",
+          make: () => {
+            const a = pick([-3, -2, -1, 1, 2, 3]);
+            const h = pick([-3, -2, -1, 1, 2, 3]);
+            const k = pick([-2, 0, 2]);
+            return {
+              eq: `f(x) = ${fmt(a)}/(x ${signed(-h)}) ${signed(k)}`,
+              geoExpr: `f(x)=(${a})/(x-(${h}))+(${k})`,
+              asymptotes: { vertical: [h], horizontal: [k] },
+              eval: (x) => {
+                const d = x - h;
+                if (Math.abs(d) < 1e-6) return null;
+                return a / d + k;
+              }
+            };
+          }
+        },
+        {
+          id: "trozos_lineal_parabola",
+          tipo: "Funcion a trozos (recta/parabola)",
+          piecewise: true,
+          make: () => {
+            const m = pick([-2, -1, 1, 2]);
+            const b = pick([-3, -1, 1, 3]);
+            const a = pick([1, 2]);
+            const c = pick([-3, -2, -1, 0]);
+            return {
+              eq: `f(x) = { ${fmt(m)}x ${signed(b)} si x < 0 ; ${fmt(a)}x^2 ${signed(c)} si x >= 0 }`,
+              geoExpr: `f(x)=If[x<0,${m}*x+(${b}),${a}*x^2+(${c})]`,
+              breaks: [0],
+              segmentEvals: [
+                (x) => m * x + b,
+                (x) => a * x * x + c
+              ],
+              eval: (x) => {
+                if (x < 0) return m * x + b;
+                return a * x * x + c;
+              }
+            };
+          }
+        }
+      ],
+      alta: [
+        {
+          id: "cubica",
+          tipo: "Cubica",
+          make: () => {
+            const a = pick([-1, -0.5, 0.5, 1]);
+            const b = pick([-3, -2, 2, 3]);
+            return {
+              eq: `f(x) = ${fmt(a)}x^3 ${signed(b)}x`,
+              geoExpr: `f(x)=${a}*x^3+(${b})*x`,
+              eval: (x) => a * x * x * x + b * x
+            };
+          }
+        },
+        {
+          id: "trigonometrica",
+          tipo: "Trigonometrica",
+          make: () => {
+            const a = pick([1, 2, 3]);
+            const w = pick([1, 2]);
+            return {
+              eq: `f(x) = ${fmt(a)}sen(${fmt(w)}x)`,
+              geoExpr: `f(x)=(${a})*sin((${w})*x)`,
+              eval: (x) => a * Math.sin(w * x)
+            };
+          }
+        },
+        {
+          id: "racional_compleja",
+          tipo: "Racional avanzada",
+          make: () => {
+            const h = pick([-3, -2, -1, 1, 2, 3]);
+            const k = pick([-2, 0, 2]);
+            return {
+              eq: `f(x) = (x^2 - 1)/(x ${signed(-h)}) ${signed(k)}`,
+              geoExpr: `f(x)=(x^2-1)/(x-(${h}))+(${k})`,
+              asymptotes: { vertical: [h], horizontal: [] },
+              eval: (x) => {
+                const d = x - h;
+                if (Math.abs(d) < 1e-6) return null;
+                return ((x * x) - 1) / d + k;
+              }
+            };
+          }
+        },
+        {
+          id: "trozos_exp_seno",
+          tipo: "Funcion a trozos (exponencial/seno)",
+          piecewise: true,
+          make: () => {
+            const a = pick([2, 3]);
+            const h = pick([-1, 0, 1]);
+            const amp = pick([1, 2, 3]);
+            const w = pick([1, 2]);
+            return {
+              eq: `f(x) = { ${fmt(a)}^(x ${signed(-h)}) si x < 1 ; ${fmt(amp)}sen(${fmt(w)}x) si x >= 1 }`,
+              geoExpr: `f(x)=If[x<1,(${a})^(x-(${h})),(${amp})*sin((${w})*x)]`,
+              breaks: [1],
+              segmentEvals: [
+                (x) => Math.pow(a, x - h),
+                (x) => amp * Math.sin(w * x)
+              ],
+              eval: (x) => {
+                if (x < 1) return Math.pow(a, x - h);
+                return amp * Math.sin(w * x);
+              }
+            };
+          }
+        },
+        {
+          id: "trozos_racional_lineal",
+          tipo: "Funcion a trozos (racional/recta)",
+          piecewise: true,
+          make: () => {
+            const k = pick([-2, -1, 1, 2]);
+            const m = pick([-2, -1, 1, 2]);
+            const b = pick([-3, -1, 1, 3]);
+            return {
+              eq: `f(x) = { 1/(x ${signed(2)}) ${signed(k)} si x < 0 ; ${fmt(m)}x ${signed(b)} si x >= 0 }`,
+              geoExpr: `f(x)=If[x<0,1/(x+2)+(${k}),${m}*x+(${b})]`,
+              asymptotes: { vertical: [-2], horizontal: [k] },
+              breaks: [0],
+              segmentEvals: [
+                (x) => {
+                  const d = x + 2;
+                  if (Math.abs(d) < 1e-6) return null;
+                  return 1 / d + k;
+                },
+                (x) => m * x + b
+              ],
+              eval: (x) => {
+                if (x < 0) {
+                  const d = x + 2;
+                  if (Math.abs(d) < 1e-6) return null;
+                  return 1 / d + k;
+                }
+                return m * x + b;
+              }
+            };
+          }
+        }
+      ]
+    };
+
+    function pick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function pickMany(arr, count) {
+      const copy = [...arr];
+      const out = [];
+      while (copy.length && out.length < count) {
+        const idx = Math.floor(Math.random() * copy.length);
+        out.push(copy.splice(idx, 1)[0]);
+      }
+      return out;
+    }
+
+    function fmt(n) {
+      const r = Math.abs(n) < 1e-9 ? 0 : n;
+      return Number(r.toFixed(3)).toString();
+    }
+
+    function signed(n) {
+      return n >= 0 ? `+ ${fmt(n)}` : `- ${fmt(Math.abs(n))}`;
+    }
+
+    function simplifySignedForGeo(str) {
+      return str.replace(/\+\s-/g, "-").replace(/\s+/g, "");
+    }
+
+    function makeBranchFragment(kind, difficulty) {
+      if (kind === "lineal") {
+        const m = pick([-3, -2, -1, 1, 2, 3]);
+        const b = pick([-4, -2, -1, 0, 1, 2, 4]);
+        return {
+          text: `${fmt(m)}x ${signed(b)}`,
+          geo: `${m}*x+(${b})`,
+          asymptotes: { vertical: [], horizontal: [] },
+          eval: (x) => m * x + b
+        };
+      }
+
+      if (kind === "parabola") {
+        const aPool = difficulty === "alta" ? [-2, -1, 1, 2] : [1, 2];
+        const a = pick(aPool);
+        const h = pick([-2, -1, 0, 1, 2]);
+        const k = pick([-3, -2, -1, 0, 1, 2, 3]);
+        return {
+          text: `${fmt(a)}(x ${signed(-h)})^2 ${signed(k)}`,
+          geo: `${a}*(x-(${h}))^2+(${k})`,
+          asymptotes: { vertical: [], horizontal: [] },
+          eval: (x) => a * (x - h) * (x - h) + k
+        };
+      }
+
+      if (kind === "exp") {
+        const a = pick([2, 3]);
+        const h = pick([-1, 0, 1, 2]);
+        return {
+          text: `${fmt(a)}^(x ${signed(-h)})`,
+          geo: `(${a})^(x-(${h}))`,
+          asymptotes: { vertical: [], horizontal: [0] },
+          eval: (x) => Math.pow(a, x - h)
+        };
+      }
+
+      if (kind === "seno") {
+        const amp = pick([1, 2, 3]);
+        const w = pick([1, 2]);
+        return {
+          text: `${fmt(amp)}sen(${fmt(w)}x)`,
+          geo: `(${amp})*sin((${w})*x)`,
+          asymptotes: { vertical: [], horizontal: [] },
+          eval: (x) => amp * Math.sin(w * x)
+        };
+      }
+
+      if (kind === "log") {
+        const h = pick([-4, -3, -2, -1, 0, 1, 2]);
+        const k = pick([-2, -1, 0, 1, 2, 3]);
+        return {
+          text: `ln(x ${signed(-h)}) ${signed(k)}`,
+          geo: `ln(x-(${h}))+(${k})`,
+          asymptotes: { vertical: [h], horizontal: [] },
+          eval: (x) => {
+            const t = x - h;
+            if (t <= 0) return null;
+            return Math.log(t) + k;
+          }
+        };
+      }
+
+      const a = pick([-3, -2, -1, 1, 2, 3]);
+      const h = pick([-3, -2, -1, 1, 2, 3]);
+      const k = pick([-2, -1, 0, 1, 2]);
+      return {
+        text: `${fmt(a)}/(x ${signed(-h)}) ${signed(k)}`,
+        geo: `(${a})/(x-(${h}))+(${k})`,
+        asymptotes: { vertical: [h], horizontal: [k] },
+        eval: (x) => {
+          const d = x - h;
+          if (Math.abs(d) < 1e-6) return null;
+          return a / d + k;
+        }
+      };
+    }
+
+    function makeDynamicPiecewise(branchCount, difficulty, continuityMode = "cualquiera") {
+      const cutsBase = [-4, -3, -2, -1, 1, 2, 3, 4];
+      const cuts = pickMany(cutsBase, Math.max(1, branchCount - 1)).sort((a, b) => a - b);
+
+      const kinds = difficulty === "baja"
+        ? ["lineal", "parabola"]
+        : ["lineal", "parabola", "exp", "log", "racional"];
+
+      function makeSegment(kind, xStart, yStart) {
+        if (kind === "lineal") {
+          const m = pick([-3, -2, -1, 1, 2, 3]);
+          return {
+            text: `${fmt(m)}(x ${signed(-xStart)}) ${signed(yStart)}`,
+            geo: `${m}*(x-(${xStart}))+(${yStart})`,
+            asymptotes: { vertical: [], horizontal: [] },
+            eval: (x) => m * (x - xStart) + yStart
+          };
+        }
+
+        if (kind === "parabola") {
+          const a = pick([-2, -1, 1, 2]);
+          const h = pick([xStart - 1, xStart, xStart + 1]);
+          const k = yStart - a * (xStart - h) * (xStart - h);
+          return {
+            text: `${fmt(a)}(x ${signed(-h)})^2 ${signed(k)}`,
+            geo: `${a}*(x-(${h}))^2+(${k})`,
+            asymptotes: { vertical: [], horizontal: [] },
+            eval: (x) => a * (x - h) * (x - h) + k
+          };
+        }
+
+        if (kind === "log") {
+          const h = xStart - 1;
+          const k = yStart;
+          return {
+            text: `ln(x ${signed(-h)}) ${signed(k)}`,
+            geo: `ln(x-(${h}))+(${k})`,
+            asymptotes: { vertical: [h], horizontal: [] },
+            eval: (x) => {
+              const t = x - h;
+              if (t <= 0) return null;
+              return Math.log(t) + k;
+            }
+          };
+        }
+
+        if (kind === "racional") {
+          const a = pick([-2, -1, 1, 2]);
+          const h = xStart - 1;
+          const k = yStart - a;
+          return {
+            text: `${fmt(a)}/(x ${signed(-h)}) ${signed(k)}`,
+            geo: `(${a})/(x-(${h}))+(${k})`,
+            asymptotes: { vertical: [h], horizontal: [k] },
+            eval: (x) => {
+              const d = x - h;
+              if (Math.abs(d) < 1e-6) return null;
+              return a / d + k;
+            }
+          };
+        }
+
+        const k = yStart - 1;
+        return {
+          text: `2^(x ${signed(-xStart)}) ${signed(k)}`,
+          geo: `(2)^(x-(${xStart}))+(${k})`,
+          asymptotes: { vertical: [], horizontal: [{ y: k, dir: "left" }] },
+          eval: (x) => Math.pow(2, x - xStart) + k
+        };
+      }
+
+      const branches = [];
+      const segmentEvals = [];
+      const asymptotes = { vertical: [], horizontal: [] };
+      let anchorX = cuts[0] - 2;
+      let anchorY = pick([-4, -3, -2, -1, 0, 1, 2, 3, 4]);
+
+      for (let i = 0; i < branchCount; i += 1) {
+        const kind = pick(kinds);
+        let segment = makeSegment(kind, anchorX, anchorY);
+
+        // Evita crecimientos excesivos en exponenciales manteniendo estabilidad.
+        const nextCut = i < cuts.length ? cuts[i] : anchorX + 2;
+        const yProbe = segment.eval(nextCut);
+        const midX = (anchorX + nextCut) / 2;
+        const yMid = segment.eval(midX);
+        if (!Number.isFinite(yProbe) || !Number.isFinite(yMid) || Math.abs(yProbe) > 60 || Math.abs(yMid) > 60) {
+          segment = makeSegment("lineal", anchorX, anchorY);
+        }
+
+        branches.push(segment);
+        segmentEvals.push(segment.eval);
+
+        if (i < cuts.length) {
+          const yAtCut = Math.round(segment.eval(cuts[i]));
+          if (continuityMode === "continua") {
+            anchorY = yAtCut;
+          } else if (continuityMode === "discontinua") {
+            anchorY = yAtCut + pick([-4, -3, -2, 2, 3, 4]);
+          } else {
+            const cont = Math.random() < 0.55;
+            anchorY = cont ? yAtCut : yAtCut + pick([-3, -2, 2, 3]);
+          }
+          anchorX = cuts[i];
+        }
+      }
+
+      // Solo se conservan asíntotas que realmente afectan al dominio del tramo.
+      branches.forEach((segment, i) => {
+        const lower = i === 0 ? -Infinity : cuts[i - 1];
+        const upper = i === branches.length - 1 ? Infinity : cuts[i];
+        const segAs = segment.asymptotes || { vertical: [], horizontal: [] };
+
+        (segAs.vertical || []).forEach((xVal) => {
+          if (!Number.isFinite(xVal)) return;
+          if (xVal > lower && xVal < upper) {
+            asymptotes.vertical.push(Number(xVal.toFixed(6)));
+          }
+        });
+
+        (segAs.horizontal || []).forEach((h) => {
+          const yVal = typeof h === "number" ? h : h && h.y;
+          const dir = typeof h === "number" ? "both" : (h.dir || "both");
+          if (!Number.isFinite(yVal)) return;
+
+          const hasLeftInfinity = !Number.isFinite(lower);
+          const hasRightInfinity = !Number.isFinite(upper);
+          const affects = dir === "both"
+            ? (hasLeftInfinity || hasRightInfinity)
+            : (dir === "left" ? hasLeftInfinity : hasRightInfinity);
+
+          if (affects) {
+            asymptotes.horizontal.push(Number(yVal.toFixed(6)));
+          }
+        });
+      });
+
+      const clausesText = [];
+      const clausesGeo = [];
+
+      branches.forEach((branch, i) => {
+        if (i === 0) {
+          clausesText.push(`${branch.text} si x < ${fmt(cuts[0])}`);
+          clausesGeo.push({ cond: `x<${cuts[0]}`, expr: branch.geo });
+          return;
+        }
+
+        if (i === branches.length - 1) {
+          clausesText.push(`${branch.text} si x >= ${fmt(cuts[cuts.length - 1])}`);
+          clausesGeo.push({ cond: null, expr: branch.geo });
+          return;
+        }
+
+        clausesText.push(`${branch.text} si ${fmt(cuts[i - 1])} <= x < ${fmt(cuts[i])}`);
+        clausesGeo.push({ cond: `x<${cuts[i]}`, expr: branch.geo });
+      });
+
+      let nestedGeo = clausesGeo[clausesGeo.length - 1].expr;
+      for (let i = clausesGeo.length - 2; i >= 0; i -= 1) {
+        nestedGeo = `If[${clausesGeo[i].cond},${clausesGeo[i].expr},${nestedGeo}]`;
+      }
+      const geoExpr = `f(x)=${nestedGeo}`;
+
+      return {
+        id: `trozos_${branchCount}`,
+        tipo: `Funcion a trozos (${branchCount} ramas)`,
+        piecewise: true,
+        make: () => ({
+          eq: `f(x) = { ${clausesText.join(" ; ")} }`,
+          geoExpr: simplifySignedForGeo(geoExpr),
+          breaks: cuts,
+          segmentEvals,
+          asymptotes: {
+            vertical: [...new Set(asymptotes.vertical)],
+            horizontal: [...new Set(asymptotes.horizontal)]
+          },
+          eval: (x) => {
+            for (let i = 0; i < cuts.length; i += 1) {
+              if (x < cuts[i]) return branches[i].eval(x);
+            }
+            return branches[branches.length - 1].eval(x);
+          }
+        })
+      };
+    }
+
+    function setStatus(msg, warn = false) {
+      statusEl.textContent = msg;
+      statusEl.classList.toggle("warn", warn);
+    }
+
+    function latexExpr(raw) {
+      return raw
+        .replace(/sen\(/g, "\\sin(")
+        .replace(/\^/g, "^")
+        .replace(/<=/g, "\\le ")
+        .replace(/>=/g, "\\ge ")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/\*/g, "\\cdot ");
+    }
+
+    function renderEquationPretty(eqText) {
+      if (!state.showFunctionText) {
+        eqEl.textContent = "Funcion oculta. Pulsa Mostrar funcion para verla.";
+        return;
+      }
+
+      if (!eqText) {
+        eqEl.textContent = "Ecuacion: -";
+        return;
+      }
+
+      const body = eqText.replace(/^f\(x\)\s*=\s*/, "").trim();
+      let latex = "";
+
+      if (body.startsWith("{") && body.endsWith("}")) {
+        const inner = body.slice(1, -1).trim();
+        const parts = inner.split(" ; ").map((p) => p.trim());
+        const rows = parts.map((part) => {
+          const idx = part.lastIndexOf(" si ");
+          if (idx === -1) return `${latexExpr(part)} &`;
+          const expr = latexExpr(part.slice(0, idx).trim());
+          const cond = latexExpr(part.slice(idx + 4).trim());
+          return `${expr} & \\text{si } ${cond}`;
+        });
+        latex = `f(x)=\\begin{cases}${rows.join("\\\\")}\\end{cases}`;
+      } else {
+        latex = `f(x)=${latexExpr(body)}`;
+      }
+
+      if (window.katex && typeof window.katex.render === "function") {
+        try {
+          window.katex.render(latex, eqEl, {
+            throwOnError: false,
+            displayMode: true
+          });
+          return;
+        } catch (e) {
+          // Fallback a texto plano si KaTeX falla en alguna expresion.
+        }
+      }
+      eqEl.textContent = `Ecuacion: ${eqText}`;
+    }
+
+    function toggleFunctionVisibility() {
+      state.showFunctionText = !state.showFunctionText;
+      toggleFunctionBtnEl.textContent = state.showFunctionText ? "Ocultar funcion" : "Mostrar funcion";
+      if (state.params && state.params.eq) {
+        renderEquationPretty(state.params.eq);
+      } else {
+        renderEquationPretty(null);
+      }
+    }
+
+    function refreshCanvasMetrics() {
+      const rect = canvas.getBoundingClientRect();
+      state.canvasMetrics.rect = rect;
+      state.canvasMetrics.width = Math.max(1, rect.width);
+      state.canvasMetrics.height = Math.max(1, rect.height);
+    }
+
+    function loadGeoGebraScript() {
+      if (typeof GGBApplet !== "undefined") {
+        return Promise.resolve(true);
+      }
+      if (state.ggbLoadPromise) {
+        return state.ggbLoadPromise;
+      }
+
+      state.ggbLoadPromise = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "https://www.geogebra.org/apps/deployggb.js";
+        script.async = true;
+        script.onload = () => resolve(true);
+        script.onerror = () => reject(new Error("No se pudo cargar GeoGebra"));
+        document.head.appendChild(script);
+      });
+
+      return state.ggbLoadPromise;
+    }
+
+    async function ensureGeoGebra() {
+      if (state.ggbInjected && tryGetGeoGebraApi()) return true;
+
+      try {
+        await loadGeoGebraScript();
+      } catch (e) {
+        setStatus("GeoGebra no pudo cargarse. Comprueba conexion a internet.", true);
+        return false;
+      }
+
+      if (typeof GGBApplet === "undefined") {
+        setStatus("GeoGebra no pudo cargarse. Comprueba conexion a internet.", true);
+        return false;
+      }
+
+      const params = {
+        id: "ggbApplet",
+        appName: "classic",
+        showToolBar: false,
+        showMenuBar: false,
+        showAlgebraInput: false,
+        showAlgebraView: false,
+        perspective: "G",
+        showResetIcon: true,
+        enableShiftDragZoom: true,
+        width: Math.max(320, Math.floor(ggbWrapEl.clientWidth || 800)),
+        height: Math.max(320, Math.floor(ggbWrapEl.clientHeight || 560)),
+        appletOnLoad: (api) => {
+          state.ggbApi = api || state.ggbApi;
+          if (state.ggbReadyResolver) {
+            state.ggbReadyResolver(true);
+            state.ggbReadyResolver = null;
+            state.ggbReadyPromise = null;
+          }
+        }
+      };
+
+      if (!state.ggbInjected) {
+        state.ggbApplet = new GGBApplet(params, true);
+        state.ggbApplet.inject("ggb-container", "preferhtml5");
+        state.ggbInjected = true;
+      }
+
+      if (tryGetGeoGebraApi()) return true;
+
+      if (!state.ggbReadyPromise) {
+        state.ggbReadyPromise = new Promise((resolve) => {
+          state.ggbReadyResolver = resolve;
+          let checks = 0;
+          const timer = setInterval(() => {
+            checks += 1;
+            if (tryGetGeoGebraApi()) {
+              clearInterval(timer);
+              resolve(true);
+            } else if (checks >= 60) {
+              clearInterval(timer);
+              resolve(false);
+            }
+          }, 100);
+        });
+      }
+
+      const ready = await state.ggbReadyPromise;
+      state.ggbReadyPromise = null;
+      if (!ready || !state.ggbApi) {
+        setStatus("GeoGebra se cargo pero no pudo inicializarse correctamente.", true);
+        return false;
+      }
+
+      return true;
+    }
+
+    function setEngine() {
+      state.engine = "geogebra";
+      canvasWrapEl.classList.add("hidden");
+      ggbWrapEl.classList.remove("hidden");
+      engineHintEl.textContent = "Vista interactiva de GeoGebra embebido.";
+      ensureGeoGebra().then(() => {
+        if (state.params) renderCurrent();
+      });
+    }
+
+    function worldToScreen(x, y) {
+      if (!state.canvasMetrics.width || !state.canvasMetrics.height) refreshCanvasMetrics();
+      const w = state.canvasMetrics.width;
+      const h = state.canvasMetrics.height;
+      const v = state.view;
+      return {
+        sx: ((x - v.xMin) / (v.xMax - v.xMin)) * w,
+        sy: h - ((y - v.yMin) / (v.yMax - v.yMin)) * h
+      };
+    }
+
+    function screenToWorld(px, py) {
+      if (!state.canvasMetrics.width || !state.canvasMetrics.height) refreshCanvasMetrics();
+      const w = state.canvasMetrics.width;
+      const h = state.canvasMetrics.height;
+      const v = state.view;
+      return {
+        x: v.xMin + (px / w) * (v.xMax - v.xMin),
+        y: v.yMax - (py / h) * (v.yMax - v.yMin)
+      };
+    }
+
+    function chooseStep(span) {
+      const raw = span / 10;
+      const p = Math.pow(10, Math.floor(Math.log10(raw || 1)));
+      const s = raw / p;
+      if (s < 1.5) return 1 * p;
+      if (s < 3.5) return 2 * p;
+      if (s < 7.5) return 5 * p;
+      return 10 * p;
+    }
+
+    function resizeCanvas() {
+      const ratio = window.devicePixelRatio || 1;
+      refreshCanvasMetrics();
+      const w = Math.max(1, Math.floor(state.canvasMetrics.width * ratio));
+      const h = Math.max(1, Math.floor(state.canvasMetrics.height * ratio));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    }
+
+    function drawGrid() {
+      const w = state.canvasMetrics.width;
+      const h = state.canvasMetrics.height;
+      const v = state.view;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const css = getComputedStyle(document.documentElement);
+      const minor = css.getPropertyValue("--grid-minor").trim();
+      const major = css.getPropertyValue("--grid-major").trim();
+      const axis = css.getPropertyValue("--axis").trim();
+
+      const stepX = chooseStep(v.xMax - v.xMin);
+      const stepY = chooseStep(v.yMax - v.yMin);
+
+      const xScale = w / (v.xMax - v.xMin);
+      const yScale = h / (v.yMax - v.yMin);
+      const toSx = (x) => (x - v.xMin) * xScale;
+      const toSy = (y) => h - (y - v.yMin) * yScale;
+
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = minor;
+      for (let x = Math.floor(v.xMin / (stepX / 2)) * (stepX / 2); x <= v.xMax; x += stepX / 2) {
+        const sx = toSx(x);
+        ctx.beginPath();
+        ctx.moveTo(sx, 0);
+        ctx.lineTo(sx, h);
+        ctx.stroke();
+      }
+      for (let y = Math.floor(v.yMin / (stepY / 2)) * (stepY / 2); y <= v.yMax; y += stepY / 2) {
+        const sy = toSy(y);
+        ctx.beginPath();
+        ctx.moveTo(0, sy);
+        ctx.lineTo(w, sy);
+        ctx.stroke();
+      }
+
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = major;
+      for (let x = Math.floor(v.xMin / stepX) * stepX; x <= v.xMax; x += stepX) {
+        const sx = toSx(x);
+        ctx.beginPath();
+        ctx.moveTo(sx, 0);
+        ctx.lineTo(sx, h);
+        ctx.stroke();
+      }
+      for (let y = Math.floor(v.yMin / stepY) * stepY; y <= v.yMax; y += stepY) {
+        const sy = toSy(y);
+        ctx.beginPath();
+        ctx.moveTo(0, sy);
+        ctx.lineTo(w, sy);
+        ctx.stroke();
+      }
+
+      const originX = toSx(0);
+      const originY = toSy(0);
+      ctx.strokeStyle = axis;
+      ctx.lineWidth = 2;
+
+      ctx.beginPath();
+      ctx.moveTo(0, originY);
+      ctx.lineTo(w, originY);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(originX, 0);
+      ctx.lineTo(originX, h);
+      ctx.stroke();
+
+      ctx.fillStyle = axis;
+      ctx.font = "12px Segoe UI";
+      for (let x = Math.floor(v.xMin / stepX) * stepX; x <= v.xMax; x += stepX) {
+        const sx = toSx(x);
+        ctx.fillText(fmt(x), sx + 2, Math.min(h - 5, originY + 14));
+      }
+      for (let y = Math.floor(v.yMin / stepY) * stepY; y <= v.yMax; y += stepY) {
+        const sy = toSy(y);
+        ctx.fillText(fmt(y), Math.min(w - 26, originX + 4), sy - 2);
+      }
+    }
+
+    function drawCurve(curve, color) {
+      const w = state.canvasMetrics.width;
+      const h = state.canvasMetrics.height;
+      const v = state.view;
+      const spanY = Math.max(1, v.yMax - v.yMin);
+      const jumpThreshold = spanY * 0.8;
+      const clipMargin = spanY * 2;
+      const xStep = (v.xMax - v.xMin) / w;
+      const yScale = h / (v.yMax - v.yMin);
+      const toSy = (y) => h - (y - v.yMin) * yScale;
+      const breaks = Array.isArray(curve.breaks) ? curve.breaks : [];
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+
+      let started = false;
+      let prevY = null;
+      for (let px = 0; px <= w; px += 1) {
+        const x = v.xMin + px * xStep;
+
+        if (breaks.some((b) => Math.abs(x - b) <= xStep * 1.5)) {
+          started = false;
+          prevY = null;
+          continue;
+        }
+
+        const y = curve.eval(x);
+
+        if (y === null || !Number.isFinite(y) || Math.abs(y) > 1e6) {
+          started = false;
+          prevY = null;
+          continue;
+        }
+
+        // Evita unir ramas en discontinuidades o cerca de asíntotas.
+        if (y < v.yMin - clipMargin || y > v.yMax + clipMargin) {
+          started = false;
+          prevY = null;
+          continue;
+        }
+
+        if (prevY !== null && Math.abs(y - prevY) > jumpThreshold) {
+          started = false;
+          prevY = y;
+          continue;
+        }
+
+        const sy = toSy(y);
+        if (!started) {
+          ctx.moveTo(px, sy);
+          started = true;
+        } else {
+          ctx.lineTo(px, sy);
+        }
+        prevY = y;
+      }
+
+      ctx.stroke();
+    }
+
+    function estimateView(curve) {
+      const xMin = -10;
+      const xMax = 10;
+      const ys = [];
+      const cap = 60;
+
+      for (let i = 0; i <= 1000; i += 1) {
+        const x = xMin + ((xMax - xMin) * i) / 1000;
+        const y = curve.eval(x);
+        if (y === null || !Number.isFinite(y)) continue;
+        if (Math.abs(y) > cap) continue;
+        ys.push(y);
+      }
+
+      if (ys.length < 20) {
+        return { xMin: -10, xMax: 10, yMin: -8, yMax: 8 };
+      }
+
+      ys.sort((a, b) => a - b);
+      const q = (p) => ys[Math.min(ys.length - 1, Math.max(0, Math.floor(p * (ys.length - 1))))];
+      const yLo = q(0.05);
+      const yHi = q(0.95);
+      const center = (yLo + yHi) / 2;
+      const half = Math.min(20, Math.max(4, ((yHi - yLo) * 0.75) + 1));
+      return { xMin, xMax, yMin: center - half, yMax: center + half };
+    }
+
+    function drawAll() {
+      resizeCanvas();
+      drawGrid();
+      if (!state.template) return;
+      drawCurve(state.params, "#d84315");
+    }
+
+    async function renderGeoGebra() {
+      if (!(await ensureGeoGebra())) return;
+      if (!state.ggbApi || !state.params) return;
+
+      state.ggbApi.reset();
+      const expr = state.params.geoExpr || `f(x)=${state.params.eq.replace("f(x) = ", "")}`;
+      const ok = state.ggbApi.evalCommand(expr);
+      if (ok === false) {
+        setStatus("GeoGebra no pudo interpretar la expresion generada. Genera otra grafica.", true);
+        return;
+      }
+      state.ggbApi.setCoordSystem(state.view.xMin, state.view.xMax, state.view.yMin, state.view.yMax);
+      if (typeof state.ggbApi.setPerspective === "function") {
+        state.ggbApi.setPerspective("G");
+      }
+      state.ggbApi.setAxesVisible(true, true);
+      state.ggbApi.setGridVisible(true);
+      state.ggbApi.setLabelVisible("f", false);
+      state.ggbApi.setColor("f", 216, 67, 21);
+      state.ggbApi.setLineThickness("f", 6);
+      if (typeof state.ggbApi.setSize === "function") {
+        state.ggbApi.setSize(
+          Math.max(320, Math.floor(ggbWrapEl.clientWidth || 800)),
+          Math.max(320, Math.floor(ggbWrapEl.clientHeight || 560))
+        );
+      }
+
+      // Dibuja asíntotas (si existen) con linea discontinua.
+      if (state.params.asymptotes) {
+        const vAs = Array.isArray(state.params.asymptotes.vertical) ? state.params.asymptotes.vertical : [];
+        const hAs = Array.isArray(state.params.asymptotes.horizontal) ? state.params.asymptotes.horizontal : [];
+
+        vAs.forEach((xVal, idx) => {
+          if (!Number.isFinite(xVal)) return;
+          const name = `VA${idx}`;
+          state.ggbApi.evalCommand(`${name}: x=${fmt(xVal)}`);
+          state.ggbApi.setLabelVisible(name, false);
+          state.ggbApi.setColor(name, 88, 122, 160);
+          state.ggbApi.setLineThickness(name, 3);
+          if (typeof state.ggbApi.setLineStyle === "function") {
+            state.ggbApi.setLineStyle(name, 1);
+          }
+        });
+
+        hAs.forEach((hItem, idx) => {
+          const yVal = typeof hItem === "number" ? hItem : (hItem && hItem.y);
+          if (!Number.isFinite(yVal)) return;
+          const name = `HA${idx}`;
+          state.ggbApi.evalCommand(`${name}: y=${fmt(yVal)}`);
+          state.ggbApi.setLabelVisible(name, false);
+          state.ggbApi.setColor(name, 88, 122, 160);
+          state.ggbApi.setLineThickness(name, 3);
+          if (typeof state.ggbApi.setLineStyle === "function") {
+            state.ggbApi.setLineStyle(name, 1);
+          }
+        });
+      }
+
+      // Dibuja extremos por rama: abierto (sin rellenar) y cerrado (relleno).
+      if (Array.isArray(state.params.breaks) && Array.isArray(state.params.segmentEvals)) {
+        let markerIdx = 0;
+        for (let i = 0; i < state.params.breaks.length; i += 1) {
+          const x = state.params.breaks[i];
+          const leftEval = state.params.segmentEvals[i];
+          const rightEval = state.params.segmentEvals[i + 1];
+          if (typeof leftEval !== "function" || typeof rightEval !== "function") continue;
+
+          const yLeft = leftEval(x);
+          const yRight = rightEval(x);
+
+          // Extremo abierto: anillo usando dos puntos concentricos para evitar
+          // dependencias de comandos localizados (Circle/Circunferencia).
+          if (Number.isFinite(yLeft)) {
+            const openOuter = `O${markerIdx}`;
+            const openInner = `I${markerIdx}`;
+            state.ggbApi.evalCommand(`${openOuter}=(${fmt(x)},${fmt(yLeft)})`);
+            state.ggbApi.setLabelVisible(openOuter, false);
+            state.ggbApi.setColor(openOuter, 216, 67, 21);
+            state.ggbApi.setPointSize(openOuter, 7);
+
+            state.ggbApi.evalCommand(`${openInner}=(${fmt(x)},${fmt(yLeft)})`);
+            state.ggbApi.setLabelVisible(openInner, false);
+            state.ggbApi.setColor(openInner, 255, 255, 255);
+            state.ggbApi.setPointSize(openInner, 4);
+            markerIdx += 1;
+          }
+
+          if (Number.isFinite(yRight)) {
+            const closedName = `P${markerIdx}`;
+            state.ggbApi.evalCommand(`${closedName}=(${fmt(x)},${fmt(yRight)})`);
+            state.ggbApi.setLabelVisible(closedName, false);
+            state.ggbApi.setColor(closedName, 216, 67, 21);
+            state.ggbApi.setPointSize(closedName, 5);
+            markerIdx += 1;
+          }
+        }
+      }
+    }
+
+    function renderCurrent() {
+      if (state.renderQueued) return;
+      state.renderQueued = true;
+
+      requestAnimationFrame(async () => {
+        state.renderQueued = false;
+        await renderGeoGebra();
+      });
+    }
+
+    function generate() {
+      const d = difficultyEl.value;
+      const piecewiseMode = piecewiseModeEl.value;
+      const branchMode = branchCountEl.value;
+      const continuityMode = continuityModeEl.value;
+      const forcedBranchCount = branchMode === "auto" ? null : Number(branchMode);
+      const basePool = BANK[d] || BANK.baja;
+      let pool = basePool;
+
+      if (forcedBranchCount !== null) {
+        const dynPiecewise = makeDynamicPiecewise(forcedBranchCount, d, continuityMode);
+        pool = [dynPiecewise];
+        if (piecewiseMode === "no") {
+          setStatus("Se solicito numero de ramas, asi que se genero una funcion a trozos aunque el modo estuviera en 'No incluir'.", true);
+        }
+      }
+
+      if (forcedBranchCount === null && piecewiseMode === "solo" && continuityMode !== "cualquiera") {
+        const autoBranches = pick([2, 3, 4, 5]);
+        pool = [makeDynamicPiecewise(autoBranches, d, continuityMode)];
+      }
+
+      if (piecewiseMode === "solo" && forcedBranchCount === null && continuityMode === "cualquiera") {
+        pool = basePool.filter((tpl) => tpl.piecewise === true);
+      }
+      if (piecewiseMode === "no" && forcedBranchCount === null) {
+        pool = basePool.filter((tpl) => tpl.piecewise !== true);
+      }
+
+      if (forcedBranchCount === null && continuityMode === "continua") {
+        pool = pool.filter((tpl) => !["hiperbola", "racional_compleja", "trozos_racional_lineal"].includes(tpl.id));
+      }
+      if (forcedBranchCount === null && continuityMode === "discontinua") {
+        pool = pool.filter((tpl) => ["hiperbola", "racional_compleja", "trozos_racional_lineal"].includes(tpl.id) || tpl.piecewise === true);
+      }
+
+      // Si en dificultad baja piden solo trozos, amplia a media/alta para poder generar.
+      if (!pool.length && piecewiseMode === "solo" && forcedBranchCount === null) {
+        pool = [...(BANK.media || []), ...(BANK.alta || [])].filter((tpl) => tpl.piecewise === true);
+        if (continuityMode !== "cualquiera") {
+          const autoBranches = branchMode === "auto" ? pick([2, 3, 4, 5]) : Number(branchMode);
+          pool = [makeDynamicPiecewise(autoBranches, d, continuityMode)];
+        }
+      }
+
+      if (!pool.length) {
+        setStatus("No hay funciones disponibles con esta combinacion de dificultad y modo de trozos.", true);
+        return;
+      }
+
+      state.template = pick(pool);
+      state.params = state.template.make();
+      state.view = estimateView(state.params);
+
+      renderEquationPretty(state.params.eq);
+      typeEl.textContent = `Tipo: ${state.template.tipo} (${d})`;
+      if (piecewiseMode === "solo" && d === "baja") {
+        setStatus("No habia trozos en baja; se uso una funcion a trozos de nivel superior.", true);
+      } else if (forcedBranchCount !== null) {
+        setStatus(`Grafica a trozos generada con ${forcedBranchCount} ramas (${continuityMode}).`);
+      } else {
+        setStatus("Grafica generada correctamente.");
+      }
+      renderCurrent();
+    }
+
+    function downloadPNG() {
+      if (!state.template) {
+        setStatus("Primero genera una grafica.", true);
+        return;
+      }
+      const a = document.createElement("a");
+      if (state.engine === "geogebra" && state.ggbApi && typeof state.ggbApi.getPNGBase64 === "function") {
+        const b64 = state.ggbApi.getPNGBase64(1, false, 300, false, false);
+        if (b64) {
+          a.href = `data:image/png;base64,${b64}`;
+        } else {
+          a.href = canvas.toDataURL("image/png");
+        }
+      } else {
+        a.href = canvas.toDataURL("image/png");
+      }
+      a.download = `grafica_${difficultyEl.value}.png`;
+      a.click();
+      setStatus("Imagen PNG descargada.");
+    }
+
+    function attachPanZoom() {
+      let drag = false;
+      let last = null;
+      let pinchStartDist = null;
+      let startView = null;
+
+      canvas.addEventListener("wheel", (ev) => {
+        ev.preventDefault();
+        if (!state.template || state.engine !== "canvas") return;
+
+        const rect = canvas.getBoundingClientRect();
+        const px = ev.clientX - rect.left;
+        const py = ev.clientY - rect.top;
+        const c = screenToWorld(px, py);
+        const factor = ev.deltaY < 0 ? 0.88 : 1.14;
+
+        const v = state.view;
+        state.view = {
+          xMin: c.x + (v.xMin - c.x) * factor,
+          xMax: c.x + (v.xMax - c.x) * factor,
+          yMin: c.y + (v.yMin - c.y) * factor,
+          yMax: c.y + (v.yMax - c.y) * factor
+        };
+
+        renderCurrent();
+      }, { passive: false });
+
+      canvas.addEventListener("mousedown", (ev) => {
+        drag = true;
+        last = { x: ev.clientX, y: ev.clientY };
+      });
+
+      window.addEventListener("mouseup", () => { drag = false; });
+
+      window.addEventListener("mousemove", (ev) => {
+        if (!drag || !state.template || state.engine !== "canvas") return;
+
+        const dx = ev.clientX - last.x;
+        const dy = ev.clientY - last.y;
+        last = { x: ev.clientX, y: ev.clientY };
+
+        const rect = canvas.getBoundingClientRect();
+        const sx = (state.view.xMax - state.view.xMin) / rect.width;
+        const sy = (state.view.yMax - state.view.yMin) / rect.height;
+
+        state.view.xMin -= dx * sx;
+        state.view.xMax -= dx * sx;
+        state.view.yMin += dy * sy;
+        state.view.yMax += dy * sy;
+        renderCurrent();
+      });
+
+      canvas.addEventListener("touchstart", (ev) => {
+        if (ev.touches.length === 1) {
+          drag = true;
+          last = { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
+        }
+        if (ev.touches.length === 2) {
+          drag = false;
+          pinchStartDist = touchDist(ev.touches[0], ev.touches[1]);
+          startView = { ...state.view };
+        }
+      }, { passive: false });
+
+      canvas.addEventListener("touchmove", (ev) => {
+        ev.preventDefault();
+        if (!state.template || state.engine !== "canvas") return;
+
+        if (ev.touches.length === 1 && drag) {
+          const t = ev.touches[0];
+          const dx = t.clientX - last.x;
+          const dy = t.clientY - last.y;
+          last = { x: t.clientX, y: t.clientY };
+
+          const rect = canvas.getBoundingClientRect();
+          const sx = (state.view.xMax - state.view.xMin) / rect.width;
+          const sy = (state.view.yMax - state.view.yMin) / rect.height;
+
+          state.view.xMin -= dx * sx;
+          state.view.xMax -= dx * sx;
+          state.view.yMin += dy * sy;
+          state.view.yMax += dy * sy;
+          renderCurrent();
+        }
+
+        if (ev.touches.length === 2 && pinchStartDist && startView) {
+          const newDist = touchDist(ev.touches[0], ev.touches[1]);
+          const factor = pinchStartDist / newDist;
+
+          const rect = canvas.getBoundingClientRect();
+          const cx = (ev.touches[0].clientX + ev.touches[1].clientX) / 2 - rect.left;
+          const cy = (ev.touches[0].clientY + ev.touches[1].clientY) / 2 - rect.top;
+          const c = screenToWorld(cx, cy);
+
+          state.view.xMin = c.x + (startView.xMin - c.x) * factor;
+          state.view.xMax = c.x + (startView.xMax - c.x) * factor;
+          state.view.yMin = c.y + (startView.yMin - c.y) * factor;
+          state.view.yMax = c.y + (startView.yMax - c.y) * factor;
+          renderCurrent();
+        }
+      }, { passive: false });
+
+      canvas.addEventListener("touchend", () => {
+        drag = false;
+        pinchStartDist = null;
+        startView = null;
+      });
+    }
+
+    function touchDist(t1, t2) {
+      return Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+    }
+
+    document.getElementById("generateBtn").addEventListener("click", generate);
+    document.getElementById("anotherBtn").addEventListener("click", generate);
+    document.getElementById("downloadBtn").addEventListener("click", downloadPNG);
+    toggleFunctionBtnEl.addEventListener("click", toggleFunctionVisibility);
+
+    window.addEventListener("resize", renderCurrent);
+
+    setEngine();
+    generate();
+  </script>
+</body>
+</html>
