@@ -1204,8 +1204,9 @@
     }
 
     function estimateView(curve) {
-      const xMin = -10;
-      const xMax = 10;
+      // Ventana inicial didactica: mas centrada y estable para clase.
+      const xMin = -8;
+      const xMax = 8;
       const ys = [];
       const cap = 60;
 
@@ -1218,15 +1219,15 @@
       }
 
       if (ys.length < 20) {
-        return { xMin: -10, xMax: 10, yMin: -8, yMax: 8 };
+        return { xMin: -8, xMax: 8, yMin: -6, yMax: 6 };
       }
 
       ys.sort((a, b) => a - b);
       const q = (p) => ys[Math.min(ys.length - 1, Math.max(0, Math.floor(p * (ys.length - 1))))];
-      const yLo = q(0.05);
-      const yHi = q(0.95);
+      const yLo = q(0.1);
+      const yHi = q(0.9);
       const center = (yLo + yHi) / 2;
-      const half = Math.min(20, Math.max(4, ((yHi - yLo) * 0.75) + 1));
+      const half = Math.min(10, Math.max(3.5, ((yHi - yLo) * 0.7) + 1));
       return { xMin, xMax, yMin: center - half, yMax: center + half };
     }
 
